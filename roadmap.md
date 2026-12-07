@@ -9,6 +9,6 @@
 ## Open
 - [ ] Sign-in / sign-up / reset-password pages and sign-in gate on app pages
 - [ ] Connect each screen (Settings, Speaking, Q&A, Presentation, Group, History, Feedback, Dashboard, sidebar) to the server functions
-- [ ] Enable microphone buttons with recording → transcription
+- [x] Microphone recording → transcription in the speaking chat (needs sign-in pages to be usable)
 - [ ] Credit purchases — waiting on the user choosing a payment provider
 - [ ] Live end-to-end check of AI replies and transcription

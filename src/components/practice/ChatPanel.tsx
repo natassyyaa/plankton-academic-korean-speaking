@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Bot, Mic, SendHorizontal } from "lucide-react";
+import { Bot, Loader2, Mic, SendHorizontal, Square } from "lucide-react";
+import { useVoiceRecorder, type SpeechLanguage } from "@/hooks/use-voice-recorder";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -39,6 +40,13 @@ export function ChatPanel({
 }) {
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [lang, setLang] = useState<SpeechLanguage>("auto");
+  const voice = useVoiceRecorder({
+    language: lang,
+    onTranscript: (text) => setDraft((d) => (d.trim() ? `${d.trim()} ${text}` : text)),
+  });
+  const recording = voice.status === "recording";
+  const processing = voice.status === "processing";
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -96,17 +104,56 @@ export function ChatPanel({
         )}
       </div>
 
+      {(voice.status !== "idle" || !voice.supported) && (
+        <p
+          role="status"
+          className={cn(
+            "border-t px-4 py-2 text-xs",
+            voice.status === "error" || !voice.supported ? "text-destructive" : "text-muted-foreground",
+          )}
+        >
+          {recording && "● Recording… press stop when you're done."}
+          {processing && "Transcribing your recording…"}
+          {voice.status === "success" && "Transcribed — check the text below, edit if needed, then send."}
+          {voice.status === "error" && voice.error}
+          {voice.status === "idle" && !voice.supported && "Voice recording isn't supported in this browser. Please type your answer."}
+        </p>
+      )}
       <form onSubmit={submit} className="flex items-end gap-2 border-t bg-card p-3">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span tabIndex={0}>
-              <Button type="button" variant="outline" size="icon" disabled aria-label="Voice input (coming soon)" className="size-11 rounded-full">
-                <Mic />
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>Voice input is coming soon — no audio is recorded yet</TooltipContent>
-        </Tooltip>
+        <div className="flex flex-col items-center gap-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span tabIndex={0}>
+                <Button
+                  type="button"
+                  variant={recording ? "destructive" : "outline"}
+                  size="icon"
+                  disabled={processing || !voice.supported}
+                  onClick={() => (recording ? voice.stop() : void voice.start())}
+                  aria-label={recording ? "Stop recording" : "Start voice input"}
+                  aria-pressed={recording}
+                  className={cn("size-11 rounded-full", recording && "animate-pulse")}
+                >
+                  {processing ? <Loader2 className="animate-spin" /> : recording ? <Square /> : <Mic />}
+                </Button>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              {voice.supported ? (recording ? "Stop and transcribe" : "Record your answer (Korean or English)") : "Voice input isn't supported in this browser"}
+            </TooltipContent>
+          </Tooltip>
+          <select
+            aria-label="Speech language"
+            value={lang}
+            disabled={recording || processing}
+            onChange={(e) => setLang(e.target.value as SpeechLanguage)}
+            className="rounded-md border bg-card px-1 text-[11px] text-muted-foreground"
+          >
+            <option value="auto">KO/EN</option>
+            <option value="ko">한국어</option>
+            <option value="en">English</option>
+          </select>
+        </div>
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

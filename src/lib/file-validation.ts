@@ -90,16 +90,42 @@ export function validatePresentationFile(input: {
   return { ok: true, extension: ext, mimeType: CANONICAL_MIME[ext]! };
 }
 
+export type AudioFormat = { extension: string; mimeType: string };
+
+/** Formats MediaRecorder produces: Chrome/Firefox (webm, ogg), Safari (mp4), plus wav. */
+const AUDIO_FORMATS: Record<string, AudioFormat> = {
+  "audio/wav": { extension: "wav", mimeType: "audio/wav" },
+  "audio/x-wav": { extension: "wav", mimeType: "audio/wav" },
+  "audio/wave": { extension: "wav", mimeType: "audio/wav" },
+  "audio/webm": { extension: "webm", mimeType: "audio/webm" },
+  "audio/ogg": { extension: "ogg", mimeType: "audio/ogg" },
+  "audio/mp4": { extension: "mp4", mimeType: "audio/mp4" },
+  "audio/x-m4a": { extension: "mp4", mimeType: "audio/mp4" },
+};
+
+function audioHeadMatches(ext: string, head: Uint8Array) {
+  switch (ext) {
+    case "wav":
+      return startsWith(head, [0x52, 0x49, 0x46, 0x46]) && startsWith(head.subarray(8), [0x57, 0x41, 0x56, 0x45]);
+    case "webm":
+      return startsWith(head, [0x1a, 0x45, 0xdf, 0xa3]); // EBML
+    case "ogg":
+      return startsWith(head, [0x4f, 0x67, 0x67, 0x53]); // OggS
+    case "mp4":
+      return startsWith(head.subarray(4), [0x66, 0x74, 0x79, 0x70]); // ....ftyp
+    default:
+      return false;
+  }
+}
+
 export function validateAudioFile(input: { type: string; size: number; head?: Uint8Array }): ValidationResult {
   if (input.size < 2048) return { ok: false, error: "The recording was too short. Please try again." };
   if (input.size > AUDIO_MAX_BYTES) return { ok: false, error: "The recording is too long. Please keep answers under about 5 minutes." };
   const type = input.type.split(";")[0]!.trim().toLowerCase();
-  if (type !== "audio/wav" && type !== "audio/x-wav" && type !== "audio/wave") {
-    return { ok: false, error: "Unsupported recording format." };
-  }
-  // RIFF....WAVE
-  if (input.head && !(startsWith(input.head, [0x52, 0x49, 0x46, 0x46]) && startsWith(input.head.subarray(8), [0x57, 0x41, 0x56, 0x45]))) {
+  const format = AUDIO_FORMATS[type];
+  if (!format) return { ok: false, error: "Unsupported recording format." };
+  if (input.head && !audioHeadMatches(format.extension, input.head)) {
     return { ok: false, error: "The recording looks damaged. Please record again." };
   }
-  return { ok: true, extension: "wav", mimeType: "audio/wav" };
+  return { ok: true, ...format };
 }

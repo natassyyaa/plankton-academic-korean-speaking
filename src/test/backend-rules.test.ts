@@ -47,6 +47,9 @@ describe("file validation", () => {
   });
   it("rejects non-WAV audio", () => {
     expect(validateAudioFile({ type: "audio/mpeg", size: 5000 }).ok).toBe(false);
+    expect(validateAudioFile({ type: "audio/webm;codecs=opus", size: 5000, head: new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]) }).ok).toBe(true);
+    expect(validateAudioFile({ type: "audio/mp4", size: 5000, head: new Uint8Array([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70]) }).ok).toBe(true);
+    expect(validateAudioFile({ type: "audio/webm", size: 5000, head: new Uint8Array([0x25, 0x50, 0x44, 0x46]) }).ok).toBe(false);
   });
 });
 

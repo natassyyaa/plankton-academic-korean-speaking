@@ -3,14 +3,17 @@ import { createParser } from "eventsource-parser";
 import { AI_GATEWAY_URL, TRANSCRIBE_MODEL, mapGatewayStatus, requireAiKey } from "./gateway.server";
 
 /** Streams the transcription from the gateway and returns the final text. */
-export async function transcribeKorean(file: File, signal?: AbortSignal): Promise<string> {
+export type SpeechLanguage = "ko" | "en" | "auto";
+
+/** Transcribes Korean and/or English speech. "auto" lets the model detect either. */
+export async function transcribeKorean(file: File, signal?: AbortSignal, language: SpeechLanguage = "auto"): Promise<string> {
   const apiKey = requireAiKey();
   const form = new FormData();
   form.append("model", TRANSCRIBE_MODEL);
   form.append("file", file, file.name);
   form.append("response_format", "json");
   form.append("stream", "true");
-  form.append("languages", "ko");
+  for (const l of language === "auto" ? ["ko", "en"] : [language]) form.append("languages", l);
   const res = await fetch(`${AI_GATEWAY_URL}/v1/audio/transcriptions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "X-Lovable-AIG-SDK": "fetch" },

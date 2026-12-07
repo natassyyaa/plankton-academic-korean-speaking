@@ -3,7 +3,7 @@ import { authenticateRequest, bodyTooLarge, jsonError, readHead } from "@/lib/ap
 import { AUDIO_MAX_BYTES, validateAudioFile } from "@/lib/file-validation";
 
 /**
- * Transcribes a student's Korean recording for one of their own active sessions.
+ * Transcribes a signed-in student's Korean/English recording (optionally tied to one of their active sessions).
  * The recording is kept privately (owner-only) under recordings/{user}/{session}/.
  */
 export const Route = createFileRoute("/api/transcribe")({
@@ -22,20 +22,24 @@ export const Route = createFileRoute("/api/transcribe")({
         }
         const sessionId = String(form.get("sessionId") ?? "");
         const file = form.get("file");
-        if (!/^[0-9a-f-]{36}$/i.test(sessionId) || !(file instanceof File)) return jsonError(400, "invalid_upload");
+        const langRaw = String(form.get("language") ?? "auto");
+        const language = langRaw === "ko" || langRaw === "en" ? langRaw : "auto";
+        if ((sessionId && !/^[0-9a-f-]{36}$/i.test(sessionId)) || !(file instanceof File)) return jsonError(400, "invalid_upload");
 
         const check = validateAudioFile({ type: file.type, size: file.size, head: await readHead(file) });
         if (!check.ok) return Response.json({ error: "invalid_file", message: check.error }, { status: 400 });
 
-        // RLS: the student can only see their own sessions.
-        const { data: session } = await auth.supabase.from("practice_sessions").select("id, status").eq("id", sessionId).maybeSingle();
-        if (!session) return jsonError(404, "session_not_found");
-        if (session.status !== "active") return jsonError(409, "session_closed");
+        if (sessionId) {
+          // RLS: the student can only see their own sessions.
+          const { data: session } = await auth.supabase.from("practice_sessions").select("id, status").eq("id", sessionId).maybeSingle();
+          if (!session) return jsonError(404, "session_not_found");
+          if (session.status !== "active") return jsonError(409, "session_closed");
+        }
 
         let text: string;
         try {
           const { transcribeKorean } = await import("@/lib/ai/transcribe.server");
-          text = await transcribeKorean(file, request.signal);
+          text = await transcribeKorean(file, request.signal, language);
         } catch (e) {
           const code = e instanceof Error ? e.message : "transcription_failed";
           if (request.signal.aborted) return jsonError(499, "aborted");
@@ -43,9 +47,11 @@ export const Route = createFileRoute("/api/transcribe")({
           return jsonError(status, /^(ai_|transcription_)/.test(code) ? code : "transcription_failed");
         }
 
-        const path = `${auth.userId}/${sessionId}/${crypto.randomUUID()}.wav`;
+        // Recordings are only kept when they belong to a practice session.
+        if (!sessionId || !check.ok) return Response.json({ text, recordingPath: null });
+        const path = `${auth.userId}/${sessionId}/${crypto.randomUUID()}.${check.extension}`;
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const up = await supabaseAdmin.storage.from("recordings").upload(path, file, { contentType: "audio/wav" });
+        const up = await supabaseAdmin.storage.from("recordings").upload(path, file, { contentType: check.mimeType });
         if (up.error) console.error("[transcribe] could not keep recording", up.error.message);
 
         return Response.json({ text, recordingPath: up.error ? null : path });
