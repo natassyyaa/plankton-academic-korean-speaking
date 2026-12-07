@@ -26,6 +26,7 @@ export type Database = {
           session_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           amount_krw?: number | null
@@ -53,54 +54,55 @@ export type Database = {
       feedback_reports: {
         Row: {
           academic: number | null
-          corrections: Json
+          corrections: NonNullable<Json>
           created_at: string
           fluency: number | null
           grammar: number | null
           id: string
-          improvements: Json
+          improvements: NonNullable<Json>
           model: string
           organisation: number | null
           overall_score: number | null
           pronunciation: number | null
           session_id: string
-          strengths: Json
+          strengths: NonNullable<Json>
           summary: string
           user_id: string
           vocabulary: number | null
         }
+        ComputedFields: never
         Insert: {
           academic?: number | null
-          corrections?: Json
+          corrections?: NonNullable<Json>
           created_at?: string
           fluency?: number | null
           grammar?: number | null
           id?: string
-          improvements?: Json
+          improvements?: NonNullable<Json>
           model: string
           organisation?: number | null
           overall_score?: number | null
           pronunciation?: number | null
           session_id: string
-          strengths?: Json
+          strengths?: NonNullable<Json>
           summary: string
           user_id: string
           vocabulary?: number | null
         }
         Update: {
           academic?: number | null
-          corrections?: Json
+          corrections?: NonNullable<Json>
           created_at?: string
           fluency?: number | null
           grammar?: number | null
           id?: string
-          improvements?: Json
+          improvements?: NonNullable<Json>
           model?: string
           organisation?: number | null
           overall_score?: number | null
           pronunciation?: number | null
           session_id?: string
-          strengths?: Json
+          strengths?: NonNullable<Json>
           summary?: string
           user_id?: string
           vocabulary?: number | null
@@ -124,6 +126,7 @@ export type Database = {
           room_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           display_name: string
           id?: string
@@ -158,10 +161,11 @@ export type Database = {
           name: string
           owner_id: string
           script: string
-          sections: Json
+          sections: NonNullable<Json>
           total_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -169,7 +173,7 @@ export type Database = {
           name: string
           owner_id: string
           script?: string
-          sections?: Json
+          sections?: NonNullable<Json>
           total_minutes?: number
           updated_at?: string
         }
@@ -180,7 +184,7 @@ export type Database = {
           name?: string
           owner_id?: string
           script?: string
-          sections?: Json
+          sections?: NonNullable<Json>
           total_minutes?: number
           updated_at?: string
         }
@@ -193,6 +197,7 @@ export type Database = {
           id: string
           institution_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           domain: string
@@ -227,6 +232,7 @@ export type Database = {
           max_uses: number | null
           uses: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code: string
@@ -268,6 +274,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -302,6 +309,7 @@ export type Database = {
           institution_id: string
           invited_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -336,6 +344,7 @@ export type Database = {
           name: string
           seats: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -376,6 +385,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_turns?: number
           billing: string
@@ -442,6 +452,7 @@ export type Database = {
           storage_path: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -477,6 +488,7 @@ export type Database = {
           updated_at: string
           weekly_minutes: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string
@@ -515,6 +527,7 @@ export type Database = {
           translation: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -553,6 +566,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -599,7 +613,10 @@ export type Database = {
         Returns: string
       }
       credit_balance_of: { Args: { _user_id: string }; Returns: number }
-      get_my_credit_balance: { Args: never; Returns: number }
+      get_my_credit_balance: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -645,7 +662,10 @@ export type Database = {
         }
         Returns: string
       }
-      sync_my_institution_access: { Args: never; Returns: undefined }
+      sync_my_institution_access: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "user"
